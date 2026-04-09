@@ -14,6 +14,11 @@ load_dotenv()
 
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
 DEFAULT_RANGE = os.getenv("DEFAULT_RANGE", "A1:Z1000").strip() or "A1:Z1000"
+DEFAULT_KEY_ALIASES = {
+    "leaveTracker": "spreadsheet1",
+    "autoTracker": "spreadsheet2",
+    "manualTracker": "spreadsheet3",
+}
 
 class ConfigurationError(Exception):
     pass
@@ -104,11 +109,18 @@ def load_spreadsheet_configs() -> dict[str, dict[str, list[str] | str]]:
         sheets_raw = os.getenv(f"SPREADSHEET_{i}_SHEETS", "")
         skip_raw = os.getenv(f"SPREADSHEET_{i}_SKIP", "")
 
-        configs[f"spreadsheet{i}"] = {
+        cfg = {
             "id": sid,
             "sheets": _parse_csv(sheets_raw),
             "skip": _parse_csv(skip_raw),
         }
+
+        numbered_key = f"spreadsheet{i}"
+        configs[numbered_key] = cfg
+
+        alias_key = os.getenv(f"SPREADSHEET_{i}_KEY", "").strip()
+        if alias_key and alias_key not in configs:
+            configs[alias_key] = cfg
         i += 1
 
     return configs
@@ -240,9 +252,22 @@ def fetch_selected_sheets(
 
 
 def _get_config_or_404(key: str) -> dict[str, list[str] | str]:
-    cfg = SPREADSHEET_CONFIGS.get(key)
+    lookup_key = key
+    if lookup_key not in SPREADSHEET_CONFIGS:
+        fallback = DEFAULT_KEY_ALIASES.get(key)
+        if fallback and fallback in SPREADSHEET_CONFIGS:
+            lookup_key = fallback
+
+    cfg = SPREADSHEET_CONFIGS.get(lookup_key)
     if not cfg:
-        raise HTTPException(status_code=404, detail=f"'{key}' not found in config")
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "error": "Requested spreadsheet key not found in config",
+                "requested_key": key,
+                "available_keys": list(SPREADSHEET_CONFIGS.keys()),
+            },
+        )
     return cfg
 
 
@@ -268,10 +293,40 @@ def get_spreadsheet1() -> JSONResponse:
         _raise_from_google_http_error(exc)
 
 
+@app.get("/leaveTracker")
+def get_leaveTracker() -> JSONResponse:
+    try:
+        return JSONResponse(content=_fetch_for_key("leaveTracker"))
+    except ConfigurationError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except HttpError as exc:
+        _raise_from_google_http_error(exc)
+
+
 @app.get("/spreadsheet2")
 def get_spreadsheet2() -> JSONResponse:
     try:
         return JSONResponse(content=_fetch_for_key("spreadsheet2"))
+    except ConfigurationError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except HttpError as exc:
+        _raise_from_google_http_error(exc)
+
+
+@app.get("/autoTracker")
+def get_autoTracker() -> JSONResponse:
+    try:
+        return JSONResponse(content=_fetch_for_key("autoTracker"))
+    except ConfigurationError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except HttpError as exc:
+        _raise_from_google_http_error(exc)
+
+
+@app.get("/manualTracker")
+def get_manualTracker() -> JSONResponse:
+    try:
+        return JSONResponse(content=_fetch_for_key("manualTracker"))
     except ConfigurationError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except HttpError as exc:
@@ -286,7 +341,6 @@ def get_spreadsheet3() -> JSONResponse:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except HttpError as exc:
         _raise_from_google_http_error(exc)
-
 
 @app.get("/spreadsheet/{key}")
 def get_spreadsheet_by_key(key: str) -> JSONResponse:

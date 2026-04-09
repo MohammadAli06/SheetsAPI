@@ -31,14 +31,17 @@ Spreadsheet config supports `SHEETS` and `SKIP`:
 
 ```env
 SPREADSHEET_1_ID=...
+SPREADSHEET_1_KEY=leaveTracker
 SPREADSHEET_1_SHEETS=Sheet1,Sheet2
 SPREADSHEET_1_SKIP=
 
 SPREADSHEET_2_ID=...
+SPREADSHEET_2_KEY=autoTracker
 SPREADSHEET_2_SHEETS=Sheet1
 SPREADSHEET_2_SKIP=
 
 SPREADSHEET_3_ID=...
+SPREADSHEET_3_KEY=manualTracker
 SPREADSHEET_3_SHEETS=
 SPREADSHEET_3_SKIP=Sheet1,Sheet2
 
@@ -49,6 +52,7 @@ Behavior:
 - If `SHEETS` is set, fetch exactly those sheets.
 - If `SHEETS` is empty and `SKIP` is set, fetch all except skipped sheets.
 - If both are empty, fetch all sheets.
+- `SPREADSHEET_n_KEY` is optional and lets you expose friendly keys like `manualTracker`.
 
 ## 4) Install dependencies
 
@@ -70,6 +74,9 @@ Open docs at `http://127.0.0.1:8000/docs`.
 - `GET /spreadsheet1`
 - `GET /spreadsheet2`
 - `GET /spreadsheet3`
+- `GET /leaveTracker`
+- `GET /autoTracker`
+- `GET /manualTracker`
 - `GET /spreadsheet/{key}`
 
 ## Deploy on Render
@@ -82,6 +89,7 @@ Use the included `render.yaml`, or configure manually:
 Set environment variables in Render service settings:
 
 - `SPREADSHEET_1_ID`, `SPREADSHEET_1_SHEETS`, `SPREADSHEET_1_SKIP`
+- `SPREADSHEET_1_KEY`, `SPREADSHEET_2_KEY`, `SPREADSHEET_3_KEY` (optional aliases)
 - `SPREADSHEET_2_ID`, `SPREADSHEET_2_SHEETS`, `SPREADSHEET_2_SKIP`
 - `SPREADSHEET_3_ID`, `SPREADSHEET_3_SHEETS`, `SPREADSHEET_3_SKIP`
 - `DEFAULT_RANGE`
