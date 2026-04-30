@@ -18,6 +18,7 @@ DEFAULT_KEY_ALIASES = {
     "leaveTracker": "spreadsheet1",
     "autoTracker": "spreadsheet2",
     "manualTracker": "spreadsheet3",
+    "AutomaticTracker": "spreadsheet5",
 }
 
 class ConfigurationError(Exception):
@@ -337,6 +338,26 @@ def get_manualTracker() -> JSONResponse:
 def get_spreadsheet3() -> JSONResponse:
     try:
         return JSONResponse(content=_fetch_for_key("spreadsheet3"))
+    except ConfigurationError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except HttpError as exc:
+        _raise_from_google_http_error(exc)
+
+
+@app.get("/spreadsheet5")
+def get_spreadsheet5() -> JSONResponse:
+    try:
+        return JSONResponse(content=_fetch_for_key("spreadsheet5"))
+    except ConfigurationError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except HttpError as exc:
+        _raise_from_google_http_error(exc)
+
+
+@app.get("/automaticTracker")
+def get_automaticTracker() -> JSONResponse:
+    try:
+        return JSONResponse(content=_fetch_for_key("AutomaticTracker"))
     except ConfigurationError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except HttpError as exc:
